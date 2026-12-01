@@ -19,7 +19,7 @@ synthesis protocol for the task.
   - **Academic Debate Engine** — pro/con clusters + timeline of idea development (narrative)
 - **Shared Paper Review extraction contract**: Title & Authors, Journal, Year, Purpose, Method, Key Findings, Limitations, Gaps, Theory, Novelty, Future Studies, DOI & Publisher, and provenance. Each mode can add its own fields.
 - **Per-mode extraction matrix**: SLR, PCC (scoping), 1st/2nd constructs (meta-ethnography), argument positions (narrative), qual+quant data (integrative), epistemological/methodological/bias lenses (critical)
-- **Literature search** via OpenAlex / Semantic Scholar / Crossref / DOAJ / PubMed / arXiv (all free)
+- **Literature search** powered by **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (OpenAlex, Semantic Scholar, Crossref, DOAJ, PubMed, Europe PMC, arXiv, CORE, dblp, Zenodo, HAL, OpenReview, plus DOI verification, citation snowballing, and OA full-text retrieval)
 - **Scopus Quartile filter** (Q1–Q4)
 - **Gap Analysis (Gap Matrix)** — 4 gap types + anti pseudo-gap + Research Positioning Map + gap-to-contribution conversion
 - **Novelty & Contribution Framing** — 5 forms of novelty, verified contribution statement (claim-first, evidence map, anti-overclaim)
@@ -64,8 +64,10 @@ Each stage **must pass its quality gate** before the workflow continues and the 
 ## Compatibility and prerequisites
 
 The skill is portable when the host supports folder-based Agent Skills discovery and can read
-`SKILL.md` instructions. It has no mandatory runtime dependency, API key, database, or
-OS-specific requirement. Install the complete `academic-writing/` directory.
+`SKILL.md` instructions. Install the complete `academic-writing/` directory.
+
+- **Online `Search` and `Hybrid` modes require [Paper Search MCP](https://github.com/openags/paper-search-mcp)** installed and registered in your MCP host.
+- **Offline `Folder` mode** (and drafting/revision from existing local sources) works without MCP.
 
 | Host | Project location | Global location | Activation/verification |
 |---|---|---|---|
@@ -83,15 +85,36 @@ workspace, and product surface. If a host does not support folder-based skills, 
 import mechanism or project-file feature. Do not copy only `SKILL.md` when the workflow needs its
 supporting modules.
 
+### Required prerequisite (for Search & Hybrid modes)
+
+- **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search-mcp`) — required for Stage 1 online literature acquisition (`search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, etc.), DOI verification (`get_crossref_paper_by_doi`), citation snowballing (`get_referenced_papers` / `get_citing_papers`), and OA full-text retrieval (`download_with_fallback`, `extract_sections`).
+  - Requires **Python 3.10+** and [`uv`](https://docs.astral.sh/uv/getting-started/installation/).
+  - Install persistently via `uv`:
+    ```bash
+    uv tool install --python 3.12 git+https://github.com/openags/paper-search-mcp.git
+    ```
+  - Register `paper-search` in your MCP host configuration (e.g., `~/.gemini/config/mcp_config.json` for Antigravity, `~/.claude.json` for Claude Code, or your host's MCP config):
+    ```json
+    {
+      "mcpServers": {
+        "paper-search": {
+          "command": "/Users/<your-user>/.local/bin/paper-search-mcp"
+        }
+      }
+    }
+    ```
+  - *(Optional)* Add free API keys (`PAPER_SEARCH_MCP_UNPAYWALL_EMAIL`, `PAPER_SEARCH_MCP_OPENALEX_API_KEY`, `PAPER_SEARCH_MCP_SEMANTIC_SCHOLAR_API_KEY`, `PAPER_SEARCH_MCP_CORE_API_KEY`) in `~/.config/paper-search-mcp/.env` for higher rate limits and Unpaywall lookup.
+
 ### Optional prerequisites
 
 - **Pandoc** — Markdown → DOCX/LaTeX conversion (`brew install pandoc`, `apt install pandoc`, or the platform equivalent).
 - **Zotero** — bibliography management and export.
 - **LanguageTool** — optional mechanical review; AI suggestions must not change claims, terminology, or citations.
-- **Web access/API credentials** — optional, for live OpenAlex, Crossref, PubMed, DOAJ, Semantic Scholar, or publisher verification.
 - **Python evaluation tools** — optional; the built-in rubric works without Ragas or DeepEval.
 
 ## Installation
+
+> **Step 0 — Install Paper Search MCP (Required for Search & Hybrid modes):** Before or right after installing this skill, install and register [`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp) in your MCP host (see [Required prerequisite](#required-prerequisite-for-search--hybrid-modes) above), then reload your host so the `paper-search` MCP tools are active.
 
 ### Claude Code
 

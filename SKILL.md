@@ -57,9 +57,11 @@ Record the locked mode, reporting standard, RQ framework, publication-year range
 
 ## Stage 1 — Explore and extract
 
+> **Requirement (Search & Hybrid modes):** Install and configure **Paper Search MCP** ([`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp)) in your MCP host before running online literature acquisition. See `README.md` for installation steps.
+
 1. Confirm input mode (`Search`, `Folder`, or `Hybrid`), synthesis mode, topic, Scopus Quartile target (`Q1`–`Q4` or unfiltered), and year range (default: last 5 years).
 2. Derive search queries from the mode RQ framework elements and calibrate candidate selection to the mode.
-3. Search OpenAlex first, followed by Semantic Scholar, Crossref, DOAJ, PubMed, or arXiv; for Folder or Hybrid mode, read local `.pdf` and `.tex` files and prefer full text over abstract metadata.
+3. Acquire online literature via **Paper Search MCP** (`paper-search`): use `search_papers` for unified multi-source search and deduplication or targeted connectors (`search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, `search_core`, `search_dblp`), verify DOIs via `get_crossref_paper_by_doi`, run citation snowballing via `get_referenced_papers` / `get_citing_papers`, and fetch open-access full text via `download_with_fallback` + `extract_sections` when available. For Folder or Hybrid mode, read local `.pdf` and `.tex` files and prefer full text over abstract metadata.
 4. Collect ~1.5x the target count (typical target: 15–40 papers scoring >= 7/10 relevance), deduplicate by DOI and normalized title, and verify bibliographic metadata. Mark unresolved records `UNVERIFIED — check manually`.
 5. Build `papers.json` as the single source of truth. Tag every extracted factual statement with `[AB]` (abstract-only) or full-text section markers (`[I-1]`, `[M-2]`, `[R-1]`, `[D-2]`, `[L-1]`, `[C-1]`, `[F-1]`).
 6. Populate the shared columns (`Title & Authors`, `Journal`, `Year`, `Purpose`, `Method`, `Key Findings`, `Limitations`, `Gaps`, `Theory Used`, `Novelty/Contribution`, `Future Studies`, `DOI & Publisher`) plus the mode-specific columns in `references/stage1-explore-and-extraction.md`, then render `literature_matrix.md`.

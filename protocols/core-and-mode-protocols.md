@@ -29,7 +29,7 @@
 - **Use when**: Answering specific effectiveness, association, or thematic synthesis questions across empirical studies.
 - **RQ Framework**: `PICO`, `PICOS`, `PICo`, or `SPIDER`. **Standard**: `PRISMA 2020` (27 items) + `PRISMA-S`.
 - **Execution**:
-  1. Derive Boolean strings from each PICO/SPIDER element across >= 3 databases (`OpenAlex`, `Semantic Scholar`, `Crossref`, `PubMed`, `DOAJ`, `arXiv`).
+  1. Derive Boolean strings from each PICO/SPIDER element and search across >= 3 databases via **Paper Search MCP** (`search_papers` or source connectors: `search_openalex`, `search_semantic`, `search_crossref`, `search_pubmed`, `search_europepmc`, `search_doaj`, `search_arxiv`).
   2. Record PRISMA flow counts: `Identified -> Deduplicated -> Screened -> Full-Text Assessed -> Included` (with exclusion reasons).
   3. Extract the 12 shared columns plus SLR columns (`Study Design & Setting`, `Intervention/Comparator`, `Outcome Measures & Effect Estimates`, `Risk of Bias / Quality Rating`).
   4. Assess study quality (`RoB 2`, `ROBINS-I`, `Newcastle-Ottawa`, `CASP`, or `MMAT`), synthesize findings (meta-analysis or structured SWiM synthesis), and validate against the 27-item `PRISMA 2020` checklist.
