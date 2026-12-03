@@ -3,9 +3,9 @@
 ## 1. Shared Explore Data Contract (`Search` / `Folder` / `Hybrid`)
 
 ### 1.1 Input Modes & Deduplication
-- **Search**: Acquire papers via **Paper Search MCP** ([`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp)) using `search_papers` or targeted source connectors (`search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, `search_core`, `search_dblp`). Verify DOIs with `get_crossref_paper_by_doi`, expand via `get_referenced_papers` / `get_citing_papers` when needed, and retrieve OA full text with `download_with_fallback` + `extract_sections`. Collect ~1.5x target count, score title/abstract relevance `0–10`, retain `>= 7/10`.
-- **Folder**: Recursively scan local `.pdf` and `.tex` files (`pdftotext <file.pdf> -` or `pypdf`/`pdfplumber` for PDFs; direct read for `.tex`).
-- **Hybrid**: Merge Paper Search MCP and Folder pools; local full text supersedes abstract-only metadata. Deduplicate by normalized DOI first, then normalized title; log duplicate removals in `candidate_papers.md`.
+- **Search**: Acquire papers via **Paper Search MCP** ([`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp)) using `search_papers` or targeted source connectors (`search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, `search_core`, `search_dblp`). Verify DOIs with `get_crossref_paper_by_doi`, expand via `get_referenced_papers` / `get_citing_papers` when needed, and retrieve OA PDFs with `download_with_fallback`, then read them via **AnyMD MCP** (`anymd:outline` + `anymd:read`). Collect ~1.5x target count, score title/abstract relevance `0–10`, retain `>= 7/10`.
+- **Folder**: Recursively scan local `.pdf`, Office, and `.tex` files. Read PDFs and Office documents via **AnyMD MCP** ([`SylphxAI/anymd`](https://github.com/SylphxAI/anymd): `outline`, `read`, `search`, `inspect`); read `.tex` files directly.
+- **Hybrid**: Merge Paper Search MCP and Folder pools; local full text read via **AnyMD MCP** supersedes abstract-only metadata. Deduplicate by normalized DOI first, then normalized title; log duplicate removals in `candidate_papers.md`.
 
 ### 1.2 Master Dataset Schema (`papers.json`)
 `papers.json` is the single source of truth for `literature_matrix.md` and all bibliography exports:
@@ -74,9 +74,9 @@ Use **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-
   - Preprints & open repositories: `search_arxiv`, `search_core`, `search_openaire`, `search_zenodo`, `search_hal`, `search_openreview`, `search_iacr`, `search_ssrn`
 - **DOI verification & OA lookup**: `get_crossref_paper_by_doi(doi)` (required to verify bibliographic metadata), `search_unpaywall` (when `PAPER_SEARCH_MCP_UNPAYWALL_EMAIL` is set)
 - **Citation snowballing**: `get_referenced_papers` (backward) and `get_citing_papers` (forward)
-- **OA full-text retrieval & section parsing**: `download_with_fallback`, `extract_sections`, and `read_*_paper` (`read_arxiv_paper`, `read_semantic_paper`, `read_pubmed_paper`, `read_openalex_paper`, etc.)
+- **OA full-text retrieval & local document parsing**: `download_with_fallback` (Paper Search MCP) paired with **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd:outline` to map section headings, `anymd:read` for clean Markdown with `<!-- page N -->` anchors and `max_tokens`/`cursor` paging, `anymd:search` for cross-PDF term/theory verification, and `anymd:inspect` for scanned/image pages).
 
-> **Non-MCP fallback**: Only in hosts without MCP support (e.g., pure web chat), fall back to web search/fetch against OpenAlex, Crossref, Semantic Scholar, DOAJ, PubMed, or arXiv and note that acquisition ran without Paper Search MCP.
+> **CLI-Only Requirement**: Both **Paper Search MCP** (`paper-search`) and **AnyMD MCP** (`anymd`) are mandatory prerequisites. This skill runs exclusively on AI Agent CLI hosts that support local stdio MCP servers; web/mobile/desktop chat apps without local MCP support are not supported.
 
 ### 2.3 Scopus Quartile Verification (`Q1`–`Q4`)
 - Quartile refers specifically to **Scopus CiteScore / SCImago Journal Rank (SJR)** (`Q1`, `Q2`, `Q3`, `Q4`), not local national tiers.

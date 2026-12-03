@@ -20,6 +20,7 @@ synthesis protocol for the task.
 - **Shared Paper Review extraction contract**: Title & Authors, Journal, Year, Purpose, Method, Key Findings, Limitations, Gaps, Theory, Novelty, Future Studies, DOI & Publisher, and provenance. Each mode can add its own fields.
 - **Per-mode extraction matrix**: SLR, PCC (scoping), 1st/2nd constructs (meta-ethnography), argument positions (narrative), qual+quant data (integrative), epistemological/methodological/bias lenses (critical)
 - **Literature search** powered by **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (OpenAlex, Semantic Scholar, Crossref, DOAJ, PubMed, Europe PMC, arXiv, CORE, dblp, Zenodo, HAL, OpenReview, plus DOI verification, citation snowballing, and OA full-text retrieval)
+- **Fast local PDF/document reading** powered by **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`outline`, `read`, `search`, `inspect`) — preserves two-column reading order, tables, and `<!-- page N -->` citation anchors for provenance tracking
 - **Scopus Quartile filter** (Q1–Q4)
 - **Gap Analysis (Gap Matrix)** — 4 gap types + anti pseudo-gap + Research Positioning Map + gap-to-contribution conversion
 - **Novelty & Contribution Framing** — 5 forms of novelty, verified contribution statement (claim-first, evidence map, anti-overclaim)
@@ -63,58 +64,70 @@ Each stage **must pass its quality gate** before the workflow continues and the 
 
 ## Compatibility and prerequisites
 
-The skill is portable when the host supports folder-based Agent Skills discovery and can read
-`SKILL.md` instructions. Install the complete `academic-writing/` directory.
+> **AI Agent CLI Only (v2.0+):** Academic Writing v2 requires **two local stdio MCP servers** (`paper-search` and `anymd`) and runs **exclusively on AI Agent CLI hosts**. Web, mobile, and desktop chat apps (such as **Gemini Apps**, **ChatGPT Web/App**, and **Claude.ai**) are **not supported** because they cannot run these local MCP servers.
 
-- **Online `Search` and `Hybrid` modes require [Paper Search MCP](https://github.com/openags/paper-search-mcp)** installed and registered in your MCP host.
-- **Offline `Folder` mode** (and drafting/revision from existing local sources) works without MCP.
+The skill follows the folder-based Agent Skills convention. Your CLI host must support discovering
+`SKILL.md`, reading all supporting modules (`protocols/`, `references/`, `templates/`), and
+connecting to local stdio MCP servers. Install the complete `academic-writing/` directory.
 
-| Host | Project location | Global location | Activation/verification |
+| Supported CLI Host | Project location | Global location | Activation/verification |
 |---|---|---|---|
 | Claude Code | `.claude/skills/academic-writing/` | `~/.claude/skills/academic-writing/` | Ask for a literature review; use `/skills` if available |
+| Antigravity CLI | `.agents/skills/academic-writing/` | `~/.gemini/config/skills/academic-writing/` | Start a matching academic-writing task |
 | OpenCode | `.opencode/skills/academic-writing/` or `.agents/skills/academic-writing/` | `~/.config/opencode/skills/academic-writing/` | Ensure the `skill` tool is enabled; ask for `academic-writing` |
 | Gemini CLI | `.gemini/skills/academic-writing/` or `.agents/skills/academic-writing/` | `~/.gemini/skills/academic-writing/` | Run `/skills`, then request a review |
 | GitHub Copilot CLI | `.github/skills/academic-writing/` or `.agents/skills/academic-writing/` | `~/.copilot/skills/academic-writing/` | Run `/skills reload`, then `/skills info academic-writing` |
-| Antigravity | `.agents/skills/academic-writing/` | `~/.gemini/config/skills/academic-writing/` | Start a matching academic-writing task |
-| Gemini Apps (Web, Mac, Mobile) | `gemini.google.com` → **Customize** → **Skills** → **Create** → **Upload** | Product-managed (Personal Google Account 18+, Keep Activity on) | Upload folder or `.zip` with `SKILL.md` in root; invoke via `/` or `@` or automatic matching |
-| ChatGPT Skills | Upload the complete directory/ZIP via Skills UI | Product-managed | Upload/import the skill and invoke via `/` or natural language |
-| Codex, Cursor, Windsurf, other compatible hosts | Host-specific skills directory or `.agents/skills/academic-writing/` | Host-specific | Reload/discover skills, then invoke `academic-writing` |
+| Codex CLI & other MCP-capable CLI agents | Host-specific skills directory or `.agents/skills/academic-writing/` | Host-specific | Reload/discover skills, then invoke `academic-writing` |
 
-ChatGPT Skills availability, upload permissions, and automatic activation depend on the account,
-workspace, and product surface. If a host does not support folder-based skills, use its documented
-import mechanism or project-file feature. Do not copy only `SKILL.md` when the workflow needs its
-supporting modules.
+### Required prerequisites (Mandatory MCP servers)
 
-### Required prerequisite (for Search & Hybrid modes)
+Both MCP servers below must be installed and registered in your AI Agent CLI host before using this skill:
 
-- **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search-mcp`) — required for Stage 1 online literature acquisition (`search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, etc.), DOI verification (`get_crossref_paper_by_doi`), citation snowballing (`get_referenced_papers` / `get_citing_papers`), and OA full-text retrieval (`download_with_fallback`, `extract_sections`).
-  - Requires **Python 3.10+** and [`uv`](https://docs.astral.sh/uv/getting-started/installation/).
-  - Install persistently via `uv`:
-    ```bash
-    uv tool install --python 3.12 git+https://github.com/openags/paper-search-mcp.git
-    ```
-  - Register `paper-search` in your MCP host configuration (e.g., `~/.gemini/config/mcp_config.json` for Antigravity, `~/.claude.json` for Claude Code, or your host's MCP config):
-    ```json
-    {
-      "mcpServers": {
-        "paper-search": {
-          "command": "/Users/<your-user>/.local/bin/paper-search-mcp"
-        }
-      }
-    }
-    ```
-  - *(Optional)* Add free API keys (`PAPER_SEARCH_MCP_UNPAYWALL_EMAIL`, `PAPER_SEARCH_MCP_OPENALEX_API_KEY`, `PAPER_SEARCH_MCP_SEMANTIC_SCHOLAR_API_KEY`, `PAPER_SEARCH_MCP_CORE_API_KEY`) in `~/.config/paper-search-mcp/.env` for higher rate limits and Unpaywall lookup.
+1. **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search`) — required for Stage 1 online literature acquisition (`search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, etc.), DOI verification (`get_crossref_paper_by_doi`), citation snowballing (`get_referenced_papers` / `get_citing_papers`), and OA full-text retrieval (`download_with_fallback`, `extract_sections`).
+   - Requires **Python 3.10+** and [`uv`](https://docs.astral.sh/uv/getting-started/installation/).
+   - Install persistently via `uv`:
+     ```bash
+     uv tool install --python 3.12 git+https://github.com/openags/paper-search-mcp.git
+     ```
+   - *(Optional)* Add free API keys (`PAPER_SEARCH_MCP_UNPAYWALL_EMAIL`, `PAPER_SEARCH_MCP_OPENALEX_API_KEY`, `PAPER_SEARCH_MCP_SEMANTIC_SCHOLAR_API_KEY`, `PAPER_SEARCH_MCP_CORE_API_KEY`) in `~/.config/paper-search-mcp/.env` for higher rate limits and Unpaywall lookup.
+
+2. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — required for fast, layout-accurate local PDF/document reading (`outline`, `read`, `search`, `inspect`), preserving two-column reading order, tables, and `<!-- page N -->` markers for provenance tracking and cross-paper search.
+   - Install via Homebrew (macOS/Linux):
+     ```bash
+     brew install sylphxai/tap/anymd
+     ```
+   - Or via npm / PyPI / Cargo:
+     ```bash
+     npm install -g @sylphx/anymd   # or: pip install anymd  /  cargo install anymd
+     ```
+
+3. **Register both servers in your CLI host MCP config** (e.g., `~/.gemini/config/mcp_config.json` for Antigravity CLI, `~/.claude.json` for Claude Code, or your CLI host's MCP config):
+   ```json
+   {
+     "mcpServers": {
+       "paper-search": {
+         "command": "/Users/<your-user>/.local/bin/paper-search-mcp"
+       },
+       "anymd": {
+         "command": "/opt/homebrew/bin/anymd",
+         "args": ["mcp"]
+       }
+     }
+   }
+   ```
+   *(If installed via npm instead of Homebrew, you can use `"command": "npx", "args": ["-y", "@sylphx/anymd"]`.)*
 
 ### Optional prerequisites
 
 - **Pandoc** — Markdown → DOCX/LaTeX conversion (`brew install pandoc`, `apt install pandoc`, or the platform equivalent).
+- **Tesseract** (`brew install tesseract`) or `anymd setup ocr` — optional OCR for scanned image-only PDFs.
 - **Zotero** — bibliography management and export.
 - **LanguageTool** — optional mechanical review; AI suggestions must not change claims, terminology, or citations.
 - **Python evaluation tools** — optional; the built-in rubric works without Ragas or DeepEval.
 
 ## Installation
 
-> **Step 0 — Install Paper Search MCP (Required for Search & Hybrid modes):** Before or right after installing this skill, install and register [`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp) in your MCP host (see [Required prerequisite](#required-prerequisite-for-search--hybrid-modes) above), then reload your host so the `paper-search` MCP tools are active.
+> **Step 0 — Install Required MCP Servers:** Before or right after installing this skill, install and register both **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** and **[AnyMD MCP](https://github.com/SylphxAI/anymd)** in your AI Agent CLI host (see [Required prerequisites](#required-prerequisites-mandatory-mcp-servers) above), then reload your CLI host so both `paper-search` and `anymd` tools are active.
 
 ### Claude Code
 
@@ -128,6 +141,13 @@ ln -s ../../.agents/skills/academic-writing ~/.claude/skills/academic-writing
 cp -R . ~/.claude/skills/academic-writing
 ```
 
+### Antigravity CLI
+
+```bash
+mkdir -p ~/.gemini/config/skills
+cp -R /path/to/academic-writing ~/.gemini/config/skills/academic-writing
+```
+
 ### OpenCode
 
 ```bash
@@ -138,7 +158,7 @@ ln -s ../../.agents/skills/academic-writing ~/.config/opencode/skills/academic-w
 cp -R . ~/.config/opencode/skills/academic-writing
 ```
 
-> Recommendation: keep this repo canonical at `~/.agents/skills/academic-writing`, then **symlink** it into each client's skills folder. Edit once at the source.
+> Recommendation: keep this repo canonical at `~/.agents/skills/academic-writing`, then **symlink** it into each CLI client's skills folder. Edit once at the source.
 
 ### Gemini CLI
 
@@ -159,89 +179,16 @@ cp -R /path/to/academic-writing ~/.copilot/skills/academic-writing
 /skills info academic-writing
 ```
 
-### Antigravity
-
-```bash
-mkdir -p ~/.gemini/config/skills
-cp -R /path/to/academic-writing ~/.gemini/config/skills/academic-writing
-```
-
-Project-local installation for any host:
+Project-local installation for any MCP-capable CLI host:
 
 ```bash
 mkdir -p .agents/skills
 cp -R /path/to/academic-writing .agents/skills/academic-writing
 ```
 
-### Gemini Apps (Web, Mac, and Mobile) — Upload ZIP Method
+### Other MCP-capable CLI hosts
 
-Gemini Apps (`gemini.google.com`, the Gemini Mac app, and the mobile app) support installing custom skills by uploading a folder or `.zip` archive (requires a personal Google Account 18+ with **Keep Activity** turned on).
-
-> **Direct Download (Ready-to-Upload `.zip`):**
-> - [**Download `academic-writing-gemini.zip` (Latest Release)**](https://github.com/bimajanuri/academic-writing-skill/releases/latest/download/academic-writing-gemini.zip)
-> - ⚠️ **Do NOT use GitHub's green `Code → Download ZIP` button** (or `Source code (zip)` under Releases). GitHub wraps repository downloads inside an `academic-writing-skill-main/` subfolder, which causes Gemini Apps and ChatGPT upload validation to fail because `SKILL.md` is not at the archive root. Always use the pre-built release `.zip` above or the packaging command below.
-
-Per Google's upload requirements ([Create & manage skills for Gemini Apps](https://support.google.com/gemini/answer/17094296)):
-- `SKILL.md` must be located in the **root (main) folder** of the uploaded folder or `.zip` archive.
-- The skill `name` inside `SKILL.md` must be lowercase with hyphens (`academic-writing`).
-- All 8 supporting modules are consolidated into clean Markdown files (`.md`) so the total package stays under Gemini Apps' 10-file Knowledge attachment limit and under 100 MB.
-- Exclude hidden binary/OS metadata files (such as `.DS_Store`, `.git/`, `.pyc`, or `__MACOSX`) so the upload validation does not fail.
-
-**Step 1: Download or create a clean `.zip` archive (with `SKILL.md` at the root)**
-
-Download [`academic-writing-gemini.zip`](https://github.com/bimajanuri/academic-writing-skill/releases/latest/download/academic-writing-gemini.zip) directly from [GitHub Releases](https://github.com/bimajanuri/academic-writing-skill/releases/latest), or build it locally from a checkout:
-
-```bash
-cd /path/to/academic-writing
-zip -r -X academic-writing-gemini.zip \
-  SKILL.md protocols references templates \
-  -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
-```
-
-*(Alternatively, you can upload the `academic-writing` folder directly as long as it contains no hidden `.DS_Store` or `.git` files.)*
-
-**Step 2: Upload to Gemini Web (`gemini.google.com`)**
-
-1. Go to [gemini.google.com](https://gemini.google.com) (or open the Gemini app on Mac).
-2. On the left sidebar, click **Customize** (if you don't see it, first click **More**) → **Skills**.
-3. At the top of the Skills page, click **Create** → **Upload**.
-4. Select `academic-writing-gemini.zip` (or the `academic-writing/` folder) and click **Open**.
-5. Review the imported skill details and click **Create** at the top.
-6. **Usage**: In any chat or task thread, type `/` (or `@`) and select `academic-writing`, or describe your academic writing/review task in natural language — Gemini automatically applies activated skills when relevant.
-
-### ChatGPT Skills — Upload ZIP Method
-
-ChatGPT Skills can be installed by uploading a `.zip` package on accounts and workspaces with the Skills feature enabled (or attached directly in chat sessions if the Skills UI is unavailable).
-
-**Step 1: Download or create a clean `.zip` package**
-
-Download [`academic-writing.zip`](https://github.com/bimajanuri/academic-writing-skill/releases/latest/download/academic-writing.zip) directly from [GitHub Releases](https://github.com/bimajanuri/academic-writing-skill/releases/latest), or package the directory locally without hidden OS/Git files:
-
-```bash
-zip -r -X academic-writing.zip academic-writing \
-  -x "*/.git/*" -x "*/.DS_Store" -x "__MACOSX/*" -x "*.pyc"
-```
-
-**Step 2: Upload to ChatGPT**
-
-1. In ChatGPT, open **Skills** from the sidebar or profile menu.
-2. Click **Create** → **Upload from your computer**, and select `academic-writing.zip`.
-3. Enable the skill for your conversation or workspace.
-4. **Usage**: Invoke the skill with `/` or natural-language prompts such as:
-
-```text
-Use the academic-writing skill to plan and write a scoping review on [topic].
-First lock GATE 0 (PCC framework and PRISMA-ScR reporting standard) before searching.
-Preserve evidence, verify DOIs, and run output guardrails before delivery.
-```
-
-If the Skills UI is not available on your plan, upload/attach the `.zip` archive (or the relevant Markdown files) directly in the chat message composer and instruct ChatGPT to read and follow `SKILL.md`.
-
-> **Note:** ChatGPT may scan an uploaded skill and mark it as **Needs Review** or **Blocked**. This is a workspace/product safety check rather than an issue with the Agent Skills format; review workspace permissions before retrying.
-
-### Other platforms (Codex, Cursor, Windsurf, etc.)
-
-Copy the complete directory into the platform's documented skills folder. If it supports `.agents/skills/`, use the project-local installation above. Reload the host and verify that `SKILL.md` is discovered.
+Copy the complete directory into the CLI host's documented skills folder (or `.agents/skills/academic-writing/` for project-local use). Reload the host and verify that `SKILL.md` and both MCP servers (`paper-search` and `anymd`) are active.
 
 ## Usage
 
