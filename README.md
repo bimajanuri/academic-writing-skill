@@ -20,6 +20,7 @@ synthesis protocol for the task.
 - **Shared Paper Review extraction contract**: Title & Authors, Journal, Year, Purpose, Method, Key Findings, Limitations, Gaps, Theory, Novelty, Future Studies, DOI & Publisher, and provenance. Each mode can add its own fields.
 - **Per-mode extraction matrix**: SLR, PCC (scoping), 1st/2nd constructs (meta-ethnography), argument positions (narrative), qual+quant data (integrative), epistemological/methodological/bias lenses (critical)
 - **Literature search** powered by **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (OpenAlex, Semantic Scholar, Crossref, DOAJ, PubMed, Europe PMC, arXiv, CORE, dblp, Zenodo, HAL, OpenReview, plus DOI verification, citation snowballing, and OA full-text retrieval)
+- **Reference vault & citation management** powered by **[Zotero](https://www.zotero.org/) + [Zotero MCP](https://pypi.org/project/zotero-mcp-server/)** (collections, local PDF attachments, Better BibTeX citation keys, annotations, and bibliography exports)
 - **Fast local PDF/document reading** powered by **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`outline`, `read`, `search`, `inspect`) — preserves two-column reading order, tables, and `<!-- page N -->` citation anchors for provenance tracking
 - **Scopus Quartile filter** (Q1–Q4)
 - **Gap Analysis (Gap Matrix)** — 4 gap types + anti pseudo-gap + Research Positioning Map + gap-to-contribution conversion
@@ -64,7 +65,7 @@ Each stage **must pass its quality gate** before the workflow continues and the 
 
 ## Compatibility and prerequisites
 
-> **AI Agent CLI Only (v2.0+):** Academic Writing v2 requires **two local stdio MCP servers** (`paper-search` and `anymd`) and runs **exclusively on AI Agent CLI hosts**. Web, mobile, and desktop chat apps (such as **Gemini Apps**, **ChatGPT Web/App**, and **Claude.ai**) are **not supported** because they cannot run these local MCP servers.
+> **AI Agent CLI Only (v2.0+):** Academic Writing v2 requires **Zotero Desktop** and **three local stdio MCP servers** (`paper-search`, `zotero`, and `anymd`) and runs **exclusively on AI Agent CLI hosts**. Web, mobile, and desktop chat apps (such as **Gemini Apps**, **ChatGPT Web/App**, and **Claude.ai**) are **not supported** because they cannot run these local MCP servers.
 
 The skill follows the folder-based Agent Skills convention. Your CLI host must support discovering
 `SKILL.md`, reading all supporting modules (`protocols/`, `references/`, `templates/`), and
@@ -79,9 +80,9 @@ connecting to local stdio MCP servers. Install the complete `academic-writing/` 
 | GitHub Copilot CLI | `.github/skills/academic-writing/` or `.agents/skills/academic-writing/` | `~/.copilot/skills/academic-writing/` | Run `/skills reload`, then `/skills info academic-writing` |
 | Codex CLI & other MCP-capable CLI agents | Host-specific skills directory or `.agents/skills/academic-writing/` | Host-specific | Reload/discover skills, then invoke `academic-writing` |
 
-### Required prerequisites (Mandatory MCP servers)
+### Required prerequisites (Zotero + 3 Mandatory MCP Servers)
 
-Both MCP servers below must be installed and registered in your AI Agent CLI host before using this skill:
+Install **Zotero Desktop** and register **all three** MCP servers below in your AI Agent CLI host before using this skill:
 
 1. **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search`) — required for Stage 1 online literature acquisition (`search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_doaj`, `search_pubmed`, `search_europepmc`, `search_arxiv`, etc.), DOI verification (`get_crossref_paper_by_doi`), citation snowballing (`get_referenced_papers` / `get_citing_papers`), and OA full-text retrieval (`download_with_fallback`, `extract_sections`).
    - Requires **Python 3.10+** and [`uv`](https://docs.astral.sh/uv/getting-started/installation/).
@@ -91,7 +92,18 @@ Both MCP servers below must be installed and registered in your AI Agent CLI hos
      ```
    - *(Optional)* Add free API keys (`PAPER_SEARCH_MCP_UNPAYWALL_EMAIL`, `PAPER_SEARCH_MCP_OPENALEX_API_KEY`, `PAPER_SEARCH_MCP_SEMANTIC_SCHOLAR_API_KEY`, `PAPER_SEARCH_MCP_CORE_API_KEY`) in `~/.config/paper-search-mcp/.env` for higher rate limits and Unpaywall lookup.
 
-2. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — required for fast, layout-accurate local PDF/document reading (`outline`, `read`, `search`, `inspect`), preserving two-column reading order, tables, and `<!-- page N -->` markers for provenance tracking and cross-paper search.
+2. **[Zotero Desktop](https://www.zotero.org/download/) + [Zotero MCP](https://pypi.org/project/zotero-mcp-server/)** (`zotero`) — required as the single source of truth for your reference library, collections, local PDF attachments, annotations, notes, citation keys, and Stage 4 bibliography verification.
+   - **Install Zotero Desktop**:
+     - macOS (Homebrew): `brew install --cask zotero`
+     - Windows / Linux: download from [zotero.org/download](https://www.zotero.org/download/).
+   - **Enable Zotero Local API**: open Zotero → **Settings → Advanced** → check **"Allow other applications on this computer to communicate with Zotero"** (keep Zotero running in the background while using the skill).
+   - *(Recommended plugin)* Install **[Better BibTeX for Zotero](https://retorque.re/zotero-better-bibtex/)** so every paper gets a deterministic `Citation Key` for deduplication, in-text citation consistency, and BibTeX/CSL exports.
+   - **Install Zotero MCP** persistently via `uv`:
+     ```bash
+     uv tool install --python 3.12 zotero-mcp-server
+     ```
+
+3. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — required for fast, layout-accurate local PDF/document reading (`outline`, `read`, `search`, `inspect`), preserving two-column reading order, tables, and `<!-- page N -->` markers for provenance tracking and cross-paper search.
    - Install via Homebrew (macOS/Linux):
      ```bash
      brew install sylphxai/tap/anymd
@@ -101,12 +113,19 @@ Both MCP servers below must be installed and registered in your AI Agent CLI hos
      npm install -g @sylphx/anymd   # or: pip install anymd  /  cargo install anymd
      ```
 
-3. **Register both servers in your CLI host MCP config** (e.g., `~/.gemini/config/mcp_config.json` for Antigravity CLI, `~/.claude.json` for Claude Code, or your CLI host's MCP config):
+4. **Register all 3 MCP servers in your CLI host config** (e.g., `~/.gemini/config/mcp_config.json` for Antigravity CLI, `~/.claude.json` for Claude Code, or your CLI host's MCP config):
    ```json
    {
      "mcpServers": {
        "paper-search": {
          "command": "/Users/<your-user>/.local/bin/paper-search-mcp"
+       },
+       "zotero": {
+         "command": "/Users/<your-user>/.local/bin/zotero-mcp",
+         "args": ["serve"],
+         "env": {
+           "ZOTERO_LOCAL": "true"
+         }
        },
        "anymd": {
          "command": "/opt/homebrew/bin/anymd",
@@ -115,19 +134,50 @@ Both MCP servers below must be installed and registered in your AI Agent CLI hos
      }
    }
    ```
-   *(If installed via npm instead of Homebrew, you can use `"command": "npx", "args": ["-y", "@sylphx/anymd"]`.)*
+   *(If you installed `anymd` via npm instead of Homebrew, use `"command": "npx", "args": ["-y", "@sylphx/anymd"]`. Replace `<your-user>` with your OS username or verify paths with `which paper-search-mcp zotero-mcp anymd`.)*
 
 ### Optional prerequisites
 
-- **Pandoc** — Markdown → DOCX/LaTeX conversion (`brew install pandoc`, `apt install pandoc`, or the platform equivalent).
 - **Tesseract** (`brew install tesseract`) or `anymd setup ocr` — optional OCR for scanned image-only PDFs.
-- **Zotero** — bibliography management and export.
 - **LanguageTool** — optional mechanical review; AI suggestions must not change claims, terminology, or citations.
 - **Python evaluation tools** — optional; the built-in rubric works without Ragas or DeepEval.
 
+## Maximizing the Skill + 3-MCP Workflow (Recommended Playbook)
+
+To produce publication-grade manuscripts with zero fabricated references, minimal token waste, and full provenance, assign each tool a strict non-overlapping role:
+
+| Component | Dedicated Role | Key Tools Used |
+|---|---|---|
+| **Paper Search MCP** (`paper-search`) | Stage 1 discovery, multi-database screening, DOI verification, snowballing, OA PDF download | `search_papers`, `search_openalex`, `get_crossref_paper_by_doi`, `get_referenced_papers`, `get_citing_papers`, `download_with_fallback` |
+| **Zotero + Zotero MCP** (`zotero`) | Single source of truth for references, collections, local PDFs, citation keys, annotations, and Stage 4 citation parity | `zotero_add_item`, `zotero_attach_file`, `zotero_get_collection_items`, `zotero_get_attachment_path`, `zotero_get_annotations`, `zotero_export_bibliography` |
+| **AnyMD MCP** (`anymd`) | Native local PDF/document reader for Stage 1 extraction and cross-paper evidence checks in Stage 3–6 | `outline`, `read`, `search`, `inspect` |
+| **Academic Writing Skill** | Gate 0 mode routing, synthesis engines, gap/novelty framing, English-US drafting, revision, and quality guardrails | `SKILL.md`, `protocols/`, `references/`, `templates/` |
+
+### Recommended 6-Step Execution Flow
+
+1. **Pre-flight check (before starting a session)**
+   - Keep **Zotero Desktop open** so `ZOTERO_LOCAL=true` runs locally with instant responses and no cloud API limits.
+   - Confirm all three MCP servers (`paper-search`, `zotero`, `anymd`) are connected in your CLI host.
+2. **Gate 0 — Lock synthesis mode before searching**
+   - Lock the synthesis mode (`SLR`, `Scoping Review`, `Meta-Ethnography`, `Narrative`, `Integrative`, or `Critical`), RQ framework, reporting standard, year range, and Scopus Quartile target in `framework_selection.md`.
+3. **Stage 1A — Discover, verify & lock in Zotero (`paper-search` → `zotero`)**
+   - Run mode-calibrated queries with `paper-search` (`search_papers`, `get_crossref_paper_by_doi`, snowballing, `download_with_fallback`).
+   - Save every included paper and attach its PDF in a dedicated Zotero collection (`zotero_add_item`, `zotero_attach_file`). Use `detail="summary"` when listing collections to keep context lean.
+4. **Stage 1B — Full-text extraction & gap synthesis (`anymd` + `academic-writing`)**
+   - Resolve each PDF's local path with `zotero_get_attachment_path`.
+   - Verify page 1 (`anymd:read` with `pages: "1"`) against Zotero metadata to catch preprint, year, or journal discrepancies.
+   - For long papers (>15 pages), inspect structure with `anymd:outline` first, then read target sections via `anymd:read` (`pages` / `max_tokens` / `cursor`). Fall back to `anymd:inspect` (`ocr_pages` / `render_page`) for scanned pages.
+   - Build `papers.json`, `literature_matrix.md` (with strict provenance markers), `gap_matrix.md` (≥3 citations per gap), and `research_map.md`.
+5. **Stage 2–4 — Plan, write & cite with 1:1 parity (`anymd:search` + `zotero`)**
+   - During drafting (Stage 3), use `anymd:search` across your local PDF folder to verify exact statistics, constructs, and direct quotes (e.g., 1st-order constructs in meta-ethnography) before citing them.
+   - In Stage 4, export or cross-check references directly from your Zotero collection (`zotero_export_bibliography` / Better BibTeX keys) to guarantee 1:1 in-text ↔ bibliography parity and valid DOIs.
+6. **Stage 5–7 — Revise, validate & export**
+   - Run the 26 prose refinement patterns, English-US grammar check, mechanical/semantic/peer-review gates, and mode reporting checklist before exporting to `.md`, `.tex`, or `.docx`.
+   - **Batching tip:** When extracting >5 papers in Stage 1, process in batches of **3–5 papers** (or delegate **8–10 papers per subagent**) so your main CLI context stays focused and accurate.
+
 ## Installation
 
-> **Step 0 — Install Required MCP Servers:** Before or right after installing this skill, install and register both **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** and **[AnyMD MCP](https://github.com/SylphxAI/anymd)** in your AI Agent CLI host (see [Required prerequisites](#required-prerequisites-mandatory-mcp-servers) above), then reload your CLI host so both `paper-search` and `anymd` tools are active.
+> **Step 0 — Install Zotero & All 3 Required MCP Servers:** Before or right after installing this skill, install **Zotero Desktop** and register **[Paper Search MCP](https://github.com/openags/paper-search-mcp)**, **[Zotero MCP](https://pypi.org/project/zotero-mcp-server/)**, and **[AnyMD MCP](https://github.com/SylphxAI/anymd)** in your AI Agent CLI host (see [Required prerequisites](#required-prerequisites-zotero--3-mandatory-mcp-servers) above), then reload your CLI host so all three MCP servers are active.
 
 ### Claude Code
 

@@ -59,9 +59,10 @@ Record the locked mode, reporting standard, RQ framework, publication-year range
 
 > **CLI-Only & Mandatory MCP Prerequisites:** This skill is designed **exclusively for AI Agent CLI hosts** (e.g., Claude Code, Antigravity CLI, Gemini CLI, OpenCode, Codex CLI, GitHub Copilot CLI) that support local stdio MCP servers. Web, mobile, and desktop chat apps (such as Gemini Apps, ChatGPT web/app, or Claude.ai) are **not supported** because they cannot run these local MCP servers.
 >
-> Before running Stage 1, install and configure **both** required MCP servers in your CLI host (see `README.md`):
+> Before running Stage 1, install **Zotero Desktop** and configure **all three** required MCP servers in your CLI host (see `README.md`):
 > 1. **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search`) — online literature search, DOI verification, citation snowballing, and OA full-text download.
-> 2. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — native local PDF/document-to-Markdown conversion (`outline`, `read`, `search`, `inspect`) with two-column reading order, table recovery, and `<!-- page N -->` anchors.
+> 2. **[Zotero](https://www.zotero.org/) + [Zotero MCP](https://pypi.org/project/zotero-mcp-server/)** (`zotero`) — single source of truth for your reference library, collections, local PDF attachments, citation keys, annotations, and bibliography exports (`ZOTERO_LOCAL=true`).
+> 3. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — native local PDF/document-to-Markdown conversion (`outline`, `read`, `search`, `inspect`) with two-column reading order, table recovery, and `<!-- page N -->` anchors.
 
 1. Confirm input mode (`Search`, `Folder`, or `Hybrid`), synthesis mode, topic, Scopus Quartile target (`Q1`–`Q4` or unfiltered), and year range (default: last 5 years).
 2. Derive search queries from the mode RQ framework elements and calibrate candidate selection to the mode.
