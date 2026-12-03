@@ -83,6 +83,7 @@ Always draft in this exact order so the Introduction and Abstract reflect the ac
 
 ## 6. Citation & Bibliography Formatter (Stage 4)
 
+- Use **Zotero MCP** (`zotero_export_bibliography`, `zotero_search_by_citation_key`, and Better BibTeX `Citation Key` from `papers.json`) as the canonical metadata source when assembling `bibliography.md` and verifying DOIs.
 - Enforce 1:1 bi-directional validation (`citation_validation.md`) between every in-text citation and `bibliography.md`.
-- Trace every direct quotation (especially 1st-order constructs in Meta-Ethnography) with author, year, and page/section locator (`(Author, Year, p. X)` or `[n, p. X]`).
+- Trace every direct quotation (especially 1st-order constructs in Meta-Ethnography) with author, year, and page/section locator (`(Author, Year, p. X)` or `[n, p. X]`), verifying exact quotes and page numbers across local PDFs via `anymd:search`.
 - Include active DOIs formatted per the chosen style (`APA 7`, `MLA 9`, `Turabian`, `Vancouver`, `Harvard`, `Chicago`, or `IEEE` — see `templates/citation-style-templates.md`).
