@@ -314,7 +314,6 @@ academic-writing/
 
 ## Optional Prerequisites
 
-- **pandoc** — for Markdown → DOCX/LaTeX conversion (`brew install pandoc`)
 - **Zotero** (optional) — export bibliography from DOI to target style
 - **LanguageTool** (optional) — mechanical grammar review; never apply suggestions that change meaning
 
